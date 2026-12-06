@@ -23,6 +23,7 @@
 #include "coop_core.h"
 #include "coop_enemy.h"
 #include "coop_net.h"
+#include "coop_object.h"
 #include "coop_pose.h"
 #include "coop_upnp.h"
 
@@ -141,6 +142,7 @@ static void blob_received(const uint8_t *data, int size, void *user) {  // (what
     if (data[0] == COOP_BLOB_ENEMIES || data[0] == COOP_BLOB_ENEMIES_BACK) { coop_enemy_receive(data, size); return; }
     if (data[0] == COOP_BLOB_SPAWN) { spawn_received(data, size); return; }
     if (data[0] == COOP_BLOB_PINS) { pins_received(data, size); return; }
+    if (data[0] == COOP_BLOB_OBJECT) { if (!in_boss()) coop_object_receive(data, size); return; }
     if (data[0] == COOP_BLOB_ENEMY_TYPES && g_mode == 2) {  // (the host's added enemy types: each line, as text)
         char text[2048];
         int n = size - 1 < (int)sizeof text - 1 ? size - 1 : (int)sizeof text - 1;
@@ -1483,6 +1485,8 @@ static uint64_t mirror_spawn(Cpu *c, uint16_t prof, uint32_t p1, uint32_t p2, co
 void coop_game_tick(Cpu *c) {
     extern void coop_enemy_mirror(Cpu *c, uint64_t (*spawn)(Cpu *, uint16_t, uint32_t, uint32_t, const float[3], int16_t));
     if (g_state == 1 && g_core.baselined) coop_enemy_mirror(c, mirror_spawn);  // (the host's projectiles, made here)
+    coop_object_set_on(g_state == 1 && g_core.baselined && !in_boss());  // (pots, crates, barrels: broken in both games)
+    if (g_state == 1 && g_core.baselined) coop_object_tick(c);
     if (!g_test || g_state != 1 || !g_core.baselined) { g_spawn_req = 0, g_spawn_theirs.due = false; return; }
     uint64_t pl = *(uint64_t *)(uintptr_t)PLAYER_PTR;
     if (!guest_ptr(pl) || *(uint64_t *)(uintptr_t)pl != PLAYER_VTABLE) return;
@@ -1564,6 +1568,7 @@ void coop_tick(void) {
     if (g_state == 0) {
         g_test = getenv("LARECOMP_COOP_TEST") != NULL;
         coop_enemy_init(stage_hash);
+        coop_object_init(stage_hash);
         coop_enemy_set_gone_sender(send_gone);
         coop_enemy_set_hp_sender(send_hp);
         coop_enemy_set_word_sender(send_word);

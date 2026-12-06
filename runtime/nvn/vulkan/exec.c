@@ -4337,6 +4337,9 @@ static void link_range_note(Prog *pr) {
     if (!g_is_skyward || !in_pass || !pr || !st.rt.depth || dup_drawing || pr->vi->cbuf_mask != LINK_CBUFS) return;
     const Range *bones = &st.ubuf[0][3];
     if (!bones->addr || bones->size < LINK_BIG_MESH_BYTES || bones->size % 48) return;
+    // (only his own meshes, by size: anyone standing beside him has big skinned meshes too - Zelda, in a cutscene - and
+    // with hers taken as his, hers were sent as his and drawn for the other player, a second Zelda)
+    if (link_kind((uint32_t)st_vertices, false) == KIND_NONE) return;
     float me[3];
     if (!coop_my_position(me)) return;
     const float *src = (const float *)(uintptr_t)bones->addr, *view = (const float *)(uintptr_t)0x7005b30e78ull;
@@ -4363,11 +4366,21 @@ static void link_range_note(Prog *pr) {
 static bool bird_own_draw(Prog *pr, bool skinned, uint32_t vertices) {
     if (!skinned && vertices != BIRD_EYE_VERTICES) return false;
     if (renderer_present_count() - bird_frame > 1) return false;  // (its crimson body drew, this frame or the last)
-    for (int i = 0; i < pr->fi->ntex; i++) {
+    // (the game's own textures: its draw had them swapped for this player's colours, still set - shader_texture_object would
+    //  give the coloured copy)
+    NvnTexture *from = swap_from, *to = swap_to;
+    swap_from = swap_to = NULL;
+    bool its = false;
+    for (int i = 0; i < pr->fi->ntex && !its; i++) {
         NvnTexture *t = shader_texture_object(1, &pr->fi->tex[i]);
-        if (t && (skinned ? t == bird_body_tex || t == bird_second_tex : t == bird_eye_tex)) return true;
+        its = t && (skinned ? t == bird_body_tex || t == bird_second_tex : t == bird_eye_tex);
     }
-    return false;
+    swap_from = from, swap_to = to;
+    if (skinned && (vertices == BIRD_BODY_VERTICES || vertices == BIRD_SECOND_VERTICES)) {
+        static int told;
+        if (told++ < 4) LOG("[bird] its %u-vertex mesh: %s for the other player\n", vertices, its ? "copied" : "not known as yours, not copied");
+    }
+    return its;
 }
 
 static void dup_link(Prog *pr, CmdRec *r, bool indexed) {
@@ -4391,7 +4404,7 @@ static void dup_link(Prog *pr, CmdRec *r, bool indexed) {
     // Near him isn't enough: save statues, villagers. His model is loaded in one place (link_range_note): what else is his
     // has its vertices close to those of his big meshes.
     const uint64_t vb = st.vbuf[0].addr;
-    if (!bird && !(skinned && bones->size >= LINK_BIG_MESH_BYTES) &&
+    if (!bird && !(skinned && bones->size >= LINK_BIG_MESH_BYTES && link_kind(vertices, false) != KIND_NONE) &&
         (!link_hi || vb + LINK_MODEL_SLACK < link_lo || vb > link_hi + LINK_MODEL_SLACK) && (skinned || !link_carried(vertices, vb, src + first, view, me)))
         return;
     dup_seen_frame = renderer_present_count();
