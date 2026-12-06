@@ -2,9 +2,18 @@
 
 **Sky Recomp Co-op** is a fork of [Sky Recomp](https://github.com/Apolinario-coder/SkyRecomp) (a native PC recompilation of *The Legend of Zelda: Skyward Sword HD*) that adds **online two-player co-op**. Each player runs their own game and their own save, and the two games stay in step: you see each other in the world, and what one player does counts for both.
 
-**Download:** the latest test build is on the [Releases page](https://github.com/TrofishDotRPM/SkyRecomp/releases) (Bazzite / Fedora, x86-64 Linux; it needs the official Sky Recomp v2.1.0 and your own game, see the release notes).
+**Status: alpha, in active playtesting.** Things go wrong, and enemy and object sync are still being built a piece at a time. **Back up your saves first**: joining merges the host's progress into your save permanently.
 
-**Status: experimental, in active playtesting.** Things go wrong, and enemy sync in particular is being built one enemy at a time. **Back up your saves first**: joining merges progress into your save permanently.
+## Download
+
+The latest build is on the [Releases page](https://github.com/TrofishDotRPM/SkyRecomp/releases) ([alpha 1](https://github.com/TrofishDotRPM/SkyRecomp/releases/tag/coop-alpha-1)). Both players need **the same build**: a different one is refused when connecting. You need your own *Skyward Sword HD* (v1.0.0); no game files are included.
+
+| Package | For | What's inside | How to start |
+| --- | --- | --- | --- |
+| `SkyRecomp-coop-<version>-windows-x64.zip` | Windows 10/11, 64-bit | The whole of Sky Recomp with co-op: the game runtime, its libraries (SDL3, FFmpeg, shaderc), the tool that builds the game code from your copy of the game (`skygen`) and its compiler, the font, icon and licences | Unzip anywhere and run `Sky Recomp` |
+| `SkyRecomp-coop-<version>-bazzite-x86_64.tar.gz` | Bazzite / Fedora 45, x86-64 | The co-op `skyrecomp` runtime, `README-COOP.txt` (setup in brief), `COOP.md` (the [co-op guide](docs/coop.md)), the font, icon and licences | Install the official [Sky Recomp v2.1.0](https://github.com/Apolinario-coder/SkyRecomp/releases) and start it once with your game (it builds the game code this uses), then unpack and run `./skyrecomp` |
+
+The Linux build needs Fedora 45's FFmpeg, so it won't start on Fedora 44 (update Bazzite first). It has been played on Steam Deck under Bazzite.
 
 | Two players in Skyloft | Each Link with its own shadow |
 | --- | --- |
@@ -12,10 +21,12 @@
 
 ## What co-op adds
 
-- **See each other**: the other player is a real Link in the world, in the colours they picked (see [Character customization](#character-customization)), with their pose, sword, shield and shadow, and their name above them. They're hidden during cutscenes.
+- **See each other**: the other player is a real Link in the world, in the colours they picked (see [Character customization](#character-customization)), with their pose, sword, shield and shadow, and their name above them. They're hidden during most cutscenes.
+- **Loftwings in the sky**: the other player's bird flies in their colours, and stays visible when they fall off it or call it in to catch them. Tornados are the same in both games.
 - **Shared progress**: items and upgrades, heart pieces, story and dungeon flags, dungeon maps and keys (not yet tried in a dungeon), monster parts, rupees and pouch items from chests, and chests opening live in front of you. Health, stamina, spending and heart containers stay each player's own.
 - **Joining catches you up**: the joining player gets a one-time copy of the host's items and progress.
-- **Shared enemies**: the joining player's enemies follow the host's (position, AI state, animation), damage from both players adds up, and kills count for both. Synced so far: Keese, Chuchus, Deku Babas and Bokoblins. See the [enemy notes in the co-op docs](docs/coop.md).
+- **Shared enemies**: the joining player's enemies follow the host's (position, AI state, animation), damage from both players adds up, and kills count for both. Every regular enemy type is built in; tested so far: Keese, Chuchus, Deku Babas, Bokoblins, Remlits, Octoroks, Guays, Moblins and Gekos. See the [enemy notes in the co-op docs](docs/coop.md).
+- **Breakable objects** (new in alpha 1): a pot, crate or barrel one player breaks breaks in the other's game too, and each player gets their own drops.
 - **Bosses and Silent Realms are solo**: each player takes them alone; nothing is shared while you're in one.
 - **"Wait for me!"**: a button in the Co-op tab that takes you to the other player when you're in the same area.
 - **Online play**: host or join from the in-game menu (F1 > Co-op > Online). Direct connection with automatic port forwarding (UPnP) and a password; no relay server.
@@ -30,13 +41,20 @@ Each player makes their Link their own, and the other player sees it. Open the m
 
 Each part has a colour wheel, a row of quick colours (red, orange, yellow, green, teal, blue, navy, purple, pink, brown, black, grey, white) and **Original** for the game's own colour. Each page also has an **All original** button. Your colours are sent to the other player when you connect and whenever you change them, so you can tell each other apart at a glance (red and blue in the pictures above). Your **name**, set in the Co-op tab, is shown above your Link on their screen. Everything is saved in `skyrecomp.ini`.
 
-Both players need the **same build** of this fork; a different one is refused when connecting. Setup, how it works and known gaps: [docs/coop.md](docs/coop.md).
+## Not synced yet
+
+- Grass cutting and pushable blocks.
+- Townspeople who wander, and quest steps (a quest NPC reacts only to the first player who completes a step).
+- In some cutscenes the other player or their Loftwing still shows, or their face is missing.
+- Steam Deck: the right touchpad doesn't respond (the right stick works).
+
+Setup, how it works and the full list of known gaps: [docs/coop.md](docs/coop.md).
 
 ---
 
 ## About Sky Recomp
 
-**Sky Recomp** is a native cross-platform port (**Windows**, **Linux**, and **macOS**) based on static AArch64 -> C recompilation of *The Legend of Zelda: Skyward Sword HD*. Everything below is from the original project; the co-op work above is tested on Linux (Bazzite / Fedora) only.
+**Sky Recomp** is a native cross-platform port (**Windows**, **Linux**, and **macOS**) based on static AArch64 -> C recompilation of *The Legend of Zelda: Skyward Sword HD*. Everything below is from the original project; the co-op work above is played mostly on Linux (Bazzite / Fedora, and Steam Deck), with Windows builds made by CI.
 
 **Development status: experimental.** Full-game stability has not been established. Crashes, menu freezes and rendering differences are still being investigated. Use the [diagnostic log](docs/diagnostics.md) to report a problem; see the [review of reported issues](docs/video-review.md) for confirmed changes and remaining checks.
 
